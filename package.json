@@ -3,12 +3,10 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "type": "module",
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
-    "watch": "tsc --watch",
-    "start:watch": "npm run watch & node --dist/index.js",
+    "start:watch": "tsc && concurrently \"tsc --watch\" \"node --watch dist/index.js\"",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "author": "",
@@ -16,11 +14,14 @@
   "dependencies": {
     "dotenv": "^18.0.0",
     "express": "^5.2.1",
-    "mysql2": "^3.24.4"
+    "mysql2": "^3.24.4",
+    "reflect-metadata": "^0.2.2",
+    "typeorm": "^1.1.2"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.2.0",
-    "ts-node": "^10.9.2"
+    "concurrently": "^10.0.6",
+    "typescript": "^7.0.2"
   }
 }

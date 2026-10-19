@@ -1,0 +1,36 @@
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, Relation } from "typeorm";
+import { ProductSituation } from "./ProductSituation";
+import { ProductCategory } from "./ProductCategory";
+
+//N products → 1 situação de produto e N products → 1 categoria
+//(lado "muitos": aqui ficam as duas FKs)
+
+@Entity("products")
+export class Product {
+
+    @PrimaryGeneratedColumn()
+    id!: number;
+
+    @Column({ type: "varchar", length: 255 })
+    name!: string;
+
+    @Column({ type: "int" })
+    productSituationId!: number;
+
+    @Column({ type: "int" })
+    productCategoryId!: number;
+
+    @CreateDateColumn({ type: "timestamp" })
+    createdAt!: Date;
+
+    @UpdateDateColumn({ type: "timestamp" })
+    updatedAt!: Date;
+
+    @ManyToOne(() => ProductSituation, (productSituation) => productSituation.products)
+    @JoinColumn({ name: "productSituationId" })
+    productSituation!: Relation<ProductSituation>;
+
+    @ManyToOne(() => ProductCategory, (productCategory) => productCategory.products)
+    @JoinColumn({ name: "productCategoryId" })
+    productCategory!: Relation<ProductCategory>;
+}
