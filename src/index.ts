@@ -50,4 +50,3 @@ AppDataSource.initialize()
         console.error("Falha ao conectar no MySQL:", err);
         process.exit(1);
     });
-//p2 testaNDO AULA

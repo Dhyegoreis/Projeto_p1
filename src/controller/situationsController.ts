@@ -1,9 +1,17 @@
 import express, { Request, Response, NextFunction } from "express";
+import * as yup from "yup";
 import * as service from "../services/situations";
 
 //rotas de /situations
 
 const router = express.Router()
+
+//schema do Yup: as regras de formato do body (usado no POST e no PUT)
+const schema = yup.object().shape({
+    nameSituation: yup.string()
+        .required("O campo nome é obrigatório!")
+        .min(3, "O campo nome deve ter no mínimo 3 caracteres!"),
+});
 
 //vale para toda rota com :id → se não for número, nem chega no banco
 router.param("id", (req: Request, res: Response, next: NextFunction, id: string) => {
@@ -33,13 +41,28 @@ router.get("/:id", async (req: Request, res: Response) => {
 
 router.post("/", async (req: Request, res: Response) => {
     const { nameSituation } = req.body ?? {};
-    if (!nameSituation) return res.status(400).json({ message: "nameSituation é obrigatório" });
+
+    //1ª camada: formato (se falhar, lança ValidationError → errorHandler → 400)
+    await schema.validate({ nameSituation }, { abortEarly: false });
+
+    //2ª camada: duplicidade no banco
+    if (await service.findByName(nameSituation)) {
+        return res.status(400).json({ message: "Já existe uma situação cadastrada com esse nome!" });
+    }
+
     res.status(201).json(await service.create({ nameSituation }));
 })
 
 router.put("/:id", async (req: Request, res: Response) => {
     const { nameSituation } = req.body ?? {};
-    if (!nameSituation) return res.status(400).json({ message: "nameSituation é obrigatório" });
+
+    await schema.validate({ nameSituation }, { abortEarly: false });
+
+    //existe OUTRO registro com esse nome? (Not(id) ignora o próprio)
+    if (await service.findByName(nameSituation, Number(req.params.id))) {
+        return res.status(400).json({ message: "Já existe uma situação cadastrada com esse nome!" });
+    }
+
     const item = await service.update(Number(req.params.id), { nameSituation });
     if (!item) return res.status(404).json({ message: "Situação não encontrada" });
     res.json(item);

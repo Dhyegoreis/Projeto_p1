@@ -16,7 +16,8 @@
     "express": "^5.2.1",
     "mysql2": "^3.24.4",
     "reflect-metadata": "^0.2.2",
-    "typeorm": "^1.1.2"
+    "typeorm": "^1.1.2",
+    "yup": "^1.7.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
