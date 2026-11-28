@@ -4,6 +4,7 @@
 
 import "dotenv/config";
 import express from "express";
+import cors from "cors";
 
 //criar aplicação
 
@@ -12,8 +13,12 @@ const app = express()
 //transforma o corpo JSON da requisição em req.body
 app.use(express.json())
 
+//CORS: libera requisições de outras origens (ex.: front React em outra porta)
+app.use(cors())
+
 //controller
 import login from "./controller/login";
+import testConnection from "./controller/testConnectionController";
 import situations from "./controller/situationsController";
 import users from "./controller/usersController";
 import productCategories from "./controller/productCategoriesController";
@@ -27,6 +32,7 @@ import { errorHandler } from "./middlewares/errorHandler";
 import AppDataSource from "./data-source";
 
 app.use('/', login)
+app.use('/test-connection', testConnection)
 app.use('/situations', situations)
 app.use('/users', users)
 app.use('/product-categories', productCategories)

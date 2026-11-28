@@ -1,3 +1,4 @@
+import { Not } from "typeorm";
 import AppDataSource from "../data-source";
 import { paginate } from "./PaginationService";
 import { User } from "../entities/User";
@@ -10,11 +11,19 @@ type UserData = { name: string; email: string; situationId: number };
 
 //listar com paginação: os passos ficam no PaginationService (iguais para todas as tabelas)
 export async function list(page: number, limit: number) {
-    return paginate(repo, page, limit, { order: { id: "ASC" }, relations: { situation: true } });
+    //id decrescente: os mais novos aparecem primeiro
+    return paginate(repo, page, limit, { order: { id: "DESC" }, relations: { situation: true } });
 }
 
 export async function findById(id: number) {
     return repo.findOne({ where: { id }, relations: { situation: true } });
+}
+
+//duplicidade: existe usuário com esse e-mail?
+//ignoreId (só no PUT) = ignora o próprio registro → WHERE email = ? AND id <> ?
+export async function findByEmail(email: string, ignoreId?: number) {
+    if (ignoreId) return repo.findOne({ where: { email, id: Not(ignoreId) } });
+    return repo.findOne({ where: { email } });
 }
 
 export async function create(data: UserData) {

@@ -1,9 +1,23 @@
 import express, { Request, Response, NextFunction } from "express";
+import * as yup from "yup";
 import * as service from "../services/users";
 
 //rotas de /users: lê a requisição, chama o service e responde com o status certo
 
 const router = express.Router()
+
+//schema do Yup: regras de formato do body (usado no POST e no PUT)
+const schema = yup.object().shape({
+    name: yup.string()
+        .required("O campo nome é obrigatório!")
+        .min(3, "O campo nome deve ter no mínimo 3 caracteres!"),
+    email: yup.string()
+        .required("O campo e-mail é obrigatório!")
+        .email("O campo e-mail deve ser um e-mail válido!"),
+    situationId: yup.number()
+        .typeError("O campo situação deve ser um número!")
+        .required("O campo situação é obrigatório!"),
+});
 
 //vale para toda rota com :id → se não for número, nem chega no banco
 router.param("id", (req: Request, res: Response, next: NextFunction, id: string) => {
@@ -35,18 +49,29 @@ router.get("/:id", async (req: Request, res: Response) => {
 //criar: POST /users
 router.post("/", async (req: Request, res: Response) => {
     const { name, email, situationId } = req.body ?? {};
-    if (!name || !email || !situationId) {
-        return res.status(400).json({ message: "name, email e situationId são obrigatórios" });
+
+    //1ª camada: formato (falhou → ValidationError → errorHandler → 400)
+    await schema.validate({ name, email, situationId }, { abortEarly: false });
+
+    //2ª camada: e-mail duplicado
+    if (await service.findByEmail(email)) {
+        return res.status(400).json({ message: "Já existe um usuário cadastrado com esse e-mail!" });
     }
+
     res.status(201).json(await service.create({ name, email, situationId }));
 })
 
 //atualizar: PUT /users/1
 router.put("/:id", async (req: Request, res: Response) => {
     const { name, email, situationId } = req.body ?? {};
-    if (!name || !email || !situationId) {
-        return res.status(400).json({ message: "name, email e situationId são obrigatórios" });
+
+    await schema.validate({ name, email, situationId }, { abortEarly: false });
+
+    //existe OUTRO usuário com esse e-mail? (Not(id) ignora o próprio)
+    if (await service.findByEmail(email, Number(req.params.id))) {
+        return res.status(400).json({ message: "Já existe um usuário cadastrado com esse e-mail!" });
     }
+
     const user = await service.update(Number(req.params.id), { name, email, situationId });
     if (!user) return res.status(404).json({ message: "Usuário não encontrado" });
     res.json(user);
