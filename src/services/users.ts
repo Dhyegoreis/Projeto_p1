@@ -26,8 +26,17 @@ export async function findByEmail(email: string, ignoreId?: number) {
     return repo.findOne({ where: { email } });
 }
 
-export async function create(data: UserData) {
+//criar recebe também a senha (já em hash, vinda do controller)
+export async function create(data: UserData & { password: string }) {
     return repo.save(repo.create(data));
+}
+
+//troca só a senha (rota PATCH)
+export async function updatePassword(id: number, password: string) {
+    const user = await repo.findOneBy({ id });
+    if (!user) return null;
+    user.password = password;
+    return repo.save(user);
 }
 
 export async function update(id: number, data: UserData) {

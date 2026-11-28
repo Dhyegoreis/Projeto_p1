@@ -14,6 +14,10 @@ export class Product {
     @Column({ type: "varchar", length: 255 })
     name!: string;
 
+    //nome em formato de URL: "Camiseta Azul" → "camiseta-azul"
+    @Column({ type: "varchar", length: 255, unique: true })
+    slug!: string;
+
     @Column({ type: "int" })
     productSituationId!: number;
 

@@ -1,12 +1,13 @@
 import express, { Request, Response, NextFunction } from "express";
 import * as yup from "yup";
+import bcrypt from "bcryptjs";
 import * as service from "../services/users";
 
 //rotas de /users: lê a requisição, chama o service e responde com o status certo
 
 const router = express.Router()
 
-//schema do Yup: regras de formato do body (usado no POST e no PUT)
+//schema do Yup: regras de formato do body (usado no PUT; o POST junta com o passwordSchema)
 const schema = yup.object().shape({
     name: yup.string()
         .required("O campo nome é obrigatório!")
@@ -17,6 +18,13 @@ const schema = yup.object().shape({
     situationId: yup.number()
         .typeError("O campo situação deve ser um número!")
         .required("O campo situação é obrigatório!"),
+});
+
+//regra da senha: usada no POST (junto com o schema) e no PATCH (sozinha)
+const passwordSchema = yup.object().shape({
+    password: yup.string()
+        .required("O campo senha é obrigatório!")
+        .min(6, "O campo senha deve ter no mínimo 6 caracteres!"),
 });
 
 //vale para toda rota com :id → se não for número, nem chega no banco
@@ -48,17 +56,21 @@ router.get("/:id", async (req: Request, res: Response) => {
 
 //criar: POST /users
 router.post("/", async (req: Request, res: Response) => {
-    const { name, email, situationId } = req.body ?? {};
+    const { name, email, situationId, password } = req.body ?? {};
 
     //1ª camada: formato (falhou → ValidationError → errorHandler → 400)
-    await schema.validate({ name, email, situationId }, { abortEarly: false });
+    //concat junta os dois schemas: todos os erros saem numa resposta só
+    await schema.concat(passwordSchema).validate({ name, email, situationId, password }, { abortEarly: false });
 
     //2ª camada: e-mail duplicado
     if (await service.findByEmail(email)) {
         return res.status(400).json({ message: "Já existe um usuário cadastrado com esse e-mail!" });
     }
 
-    res.status(201).json(await service.create({ name, email, situationId }));
+    //criptografa a senha antes de salvar (10 = custo do hash / salt rounds)
+    const hash = await bcrypt.hash(password, 10);
+
+    res.status(201).json(await service.create({ name, email, situationId, password: hash }));
 })
 
 //atualizar: PUT /users/1
@@ -75,6 +87,19 @@ router.put("/:id", async (req: Request, res: Response) => {
     const user = await service.update(Number(req.params.id), { name, email, situationId });
     if (!user) return res.status(404).json({ message: "Usuário não encontrado" });
     res.json(user);
+})
+
+//trocar senha: PATCH /users/1/password → recebe só { "password": "..." }
+router.patch("/:id/password", async (req: Request, res: Response) => {
+    const { password } = req.body ?? {};
+
+    await passwordSchema.validate({ password }, { abortEarly: false });
+
+    const hash = await bcrypt.hash(password, 10);
+
+    const user = await service.updatePassword(Number(req.params.id), hash);
+    if (!user) return res.status(404).json({ message: "Usuário não encontrado" });
+    res.json({ message: "Senha alterada com sucesso!" });
 })
 
 //excluir: DELETE /users/1

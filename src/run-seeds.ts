@@ -1,3 +1,5 @@
+import bcrypt from "bcryptjs";
+import slugify from "slugify";
 import AppDataSource from "./data-source";
 import { Situation } from "./entities/Situation";
 import { User } from "./entities/User";
@@ -44,10 +46,13 @@ const runSeeds = async () => {
     const ativo = await situationRepo.findOneByOrFail({ nameSituation: "Ativo" });
     const inativo = await situationRepo.findOneByOrFail({ nameSituation: "Inativo" });
 
+    //senha dos seeds também vai em hash (todos com "123456")
+    const password = await bcrypt.hash("123456", 10);
+
     const users = [
-        { name: "Ana Souza", email: "ana@email.com", situationId: ativo.id },
-        { name: "Bruno Lima", email: "bruno@email.com", situationId: ativo.id },
-        { name: "Carla Dias", email: "carla@email.com", situationId: inativo.id },
+        { name: "Ana Souza", email: "ana@email.com", password, situationId: ativo.id },
+        { name: "Bruno Lima", email: "bruno@email.com", password, situationId: ativo.id },
+        { name: "Carla Dias", email: "carla@email.com", password, situationId: inativo.id },
     ];
     for (const user of users) {
         if (!(await userRepo.findOneBy({ email: user.email }))) {
@@ -68,7 +73,8 @@ const runSeeds = async () => {
     ];
     for (const product of products) {
         if (!(await productRepo.findOneBy({ name: product.name }))) {
-            await productRepo.save(product);
+            //slug gerado do nome, igual ao controller
+            await productRepo.save({ ...product, slug: slugify(product.name, { lower: true }) });
         }
     }
 

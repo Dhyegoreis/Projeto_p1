@@ -12,11 +12,13 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.0",
     "express": "^5.2.1",
     "mysql2": "^3.24.4",
     "reflect-metadata": "^0.2.2",
+    "slugify": "^1.6.9",
     "typeorm": "^1.1.2",
     "yup": "^1.7.1"
   },

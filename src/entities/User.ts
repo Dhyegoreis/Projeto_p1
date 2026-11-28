@@ -15,6 +15,10 @@ export class User {
     @Column({ type: "varchar", length: 255 })
     email!: string;
 
+    //guarda só o hash bcrypt, nunca a senha em texto puro
+    @Column({ type: "varchar", length: 255 })
+    password!: string;
+
     //a FK como número: permite criar um user só com { "situationId": 1 }
     @Column({ type: "int" })
     situationId!: number;

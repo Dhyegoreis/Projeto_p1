@@ -1,4 +1,5 @@
 import express, { Request, Response, NextFunction } from "express";
+import slugify from "slugify";
 import * as service from "../services/products";
 
 //rotas de /products
@@ -36,7 +37,16 @@ router.post("/", async (req: Request, res: Response) => {
     if (!name || !productSituationId || !productCategoryId) {
         return res.status(400).json({ message: "name, productSituationId e productCategoryId são obrigatórios" });
     }
-    res.status(201).json(await service.create({ name, productSituationId, productCategoryId }));
+
+    //gera o slug a partir do nome: "Camiseta Azul" → "camiseta-azul"
+    const slug = slugify(name, { lower: true });
+
+    //slug duplicado (mesmo modelo do e-mail do usuário)
+    if (await service.findBySlug(slug)) {
+        return res.status(400).json({ message: "Já existe um produto cadastrado com esse nome!" });
+    }
+
+    res.status(201).json(await service.create({ name, slug, productSituationId, productCategoryId }));
 })
 
 router.put("/:id", async (req: Request, res: Response) => {
@@ -44,7 +54,15 @@ router.put("/:id", async (req: Request, res: Response) => {
     if (!name || !productSituationId || !productCategoryId) {
         return res.status(400).json({ message: "name, productSituationId e productCategoryId são obrigatórios" });
     }
-    const product = await service.update(Number(req.params.id), { name, productSituationId, productCategoryId });
+
+    const slug = slugify(name, { lower: true });
+
+    //existe OUTRO produto com esse slug? (Not(id) ignora o próprio)
+    if (await service.findBySlug(slug, Number(req.params.id))) {
+        return res.status(400).json({ message: "Já existe um produto cadastrado com esse nome!" });
+    }
+
+    const product = await service.update(Number(req.params.id), { name, slug, productSituationId, productCategoryId });
     if (!product) return res.status(404).json({ message: "Produto não encontrado" });
     res.json(product);
 })

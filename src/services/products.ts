@@ -1,3 +1,4 @@
+import { Not } from "typeorm";
 import AppDataSource from "../data-source";
 import { paginate } from "./PaginationService";
 import { Product } from "../entities/Product";
@@ -6,7 +7,7 @@ import { Product } from "../entities/Product";
 
 const repo = AppDataSource.getRepository(Product);
 
-type ProductData = { name: string; productSituationId: number; productCategoryId: number };
+type ProductData = { name: string; slug: string; productSituationId: number; productCategoryId: number };
 
 //listar com paginação: os passos ficam no PaginationService (iguais para todas as tabelas)
 export async function list(page: number, limit: number) {
@@ -15,6 +16,13 @@ export async function list(page: number, limit: number) {
 
 export async function findById(id: number) {
     return repo.findOne({ where: { id }, relations: { productSituation: true, productCategory: true } });
+}
+
+//duplicidade: existe produto com esse slug?
+//ignoreId (só no PUT) = ignora o próprio registro → WHERE slug = ? AND id <> ?
+export async function findBySlug(slug: string, ignoreId?: number) {
+    if (ignoreId) return repo.findOne({ where: { slug, id: Not(ignoreId) } });
+    return repo.findOne({ where: { slug } });
 }
 
 export async function create(data: ProductData) {
