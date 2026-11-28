@@ -1,6 +1,5 @@
 import express, { Request, Response, NextFunction } from "express";
 import * as yup from "yup";
-import bcrypt from "bcryptjs";
 import * as service from "../services/users";
 
 //rotas de /users: lê a requisição, chama o service e responde com o status certo
@@ -67,10 +66,8 @@ router.post("/", async (req: Request, res: Response) => {
         return res.status(400).json({ message: "Já existe um usuário cadastrado com esse e-mail!" });
     }
 
-    //criptografa a senha antes de salvar (10 = custo do hash / salt rounds)
-    const hash = await bcrypt.hash(password, 10);
-
-    res.status(201).json(await service.create({ name, email, situationId, password: hash }));
+    //senha vai em texto: o hook @BeforeInsert da entidade User gera o hash
+    res.status(201).json(await service.create({ name, email, situationId, password }));
 })
 
 //atualizar: PUT /users/1
@@ -95,9 +92,8 @@ router.patch("/:id/password", async (req: Request, res: Response) => {
 
     await passwordSchema.validate({ password }, { abortEarly: false });
 
-    const hash = await bcrypt.hash(password, 10);
-
-    const user = await service.updatePassword(Number(req.params.id), hash);
+    //o hook @BeforeUpdate da entidade User gera o hash
+    const user = await service.updatePassword(Number(req.params.id), password);
     if (!user) return res.status(404).json({ message: "Usuário não encontrado" });
     res.json({ message: "Senha alterada com sucesso!" });
 })

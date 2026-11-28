@@ -1,3 +1,4 @@
+import { Not } from "typeorm";
 import AppDataSource from "../data-source";
 import { paginate } from "./PaginationService";
 import { ProductCategory } from "../entities/ProductCategory";
@@ -15,6 +16,13 @@ export async function list(page: number, limit: number) {
 
 export async function findById(id: number) {
     return repo.findOneBy({ id });
+}
+
+//duplicidade: existe registro com esse nome?
+//ignoreId (só no PUT) = ignora o próprio registro → WHERE name = ? AND id <> ?
+export async function findByName(name: string, ignoreId?: number) {
+    if (ignoreId) return repo.findOne({ where: { name, id: Not(ignoreId) } });
+    return repo.findOne({ where: { name } });
 }
 
 export async function create(data: ProductCategoryData) {

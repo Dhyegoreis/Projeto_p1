@@ -1,10 +1,30 @@
 import express, { Request, Response, NextFunction } from "express";
+import * as yup from "yup";
 import slugify from "slugify";
 import * as service from "../services/products";
 
 //rotas de /products
 
 const router = express.Router()
+
+//schema do Yup: regras de formato do body (usado no POST e no PUT)
+const schema = yup.object().shape({
+    name: yup.string()
+        .required("O campo nome é obrigatório!")
+        .min(3, "O campo nome deve ter no mínimo 3 caracteres!"),
+    description: yup.string()
+        .required("O campo descrição é obrigatório!"),
+    price: yup.number()
+        .typeError("O campo preço deve ser um número!")
+        .required("O campo preço é obrigatório!")
+        .positive("O campo preço deve ser maior que zero!"),
+    productSituationId: yup.number()
+        .typeError("O campo situação do produto deve ser um número!")
+        .required("O campo situação do produto é obrigatório!"),
+    productCategoryId: yup.number()
+        .typeError("O campo categoria deve ser um número!")
+        .required("O campo categoria é obrigatório!"),
+});
 
 //vale para toda rota com :id → se não for número, nem chega no banco
 router.param("id", (req: Request, res: Response, next: NextFunction, id: string) => {
@@ -33,27 +53,26 @@ router.get("/:id", async (req: Request, res: Response) => {
 })
 
 router.post("/", async (req: Request, res: Response) => {
-    const { name, productSituationId, productCategoryId } = req.body ?? {};
-    if (!name || !productSituationId || !productCategoryId) {
-        return res.status(400).json({ message: "name, productSituationId e productCategoryId são obrigatórios" });
-    }
+    const { name, description, price, productSituationId, productCategoryId } = req.body ?? {};
+
+    //1ª camada: formato (falhou → ValidationError → errorHandler → 400)
+    await schema.validate({ name, description, price, productSituationId, productCategoryId }, { abortEarly: false });
 
     //gera o slug a partir do nome: "Camiseta Azul" → "camiseta-azul"
     const slug = slugify(name, { lower: true });
 
-    //slug duplicado (mesmo modelo do e-mail do usuário)
+    //2ª camada: slug duplicado (mesmo modelo do e-mail do usuário)
     if (await service.findBySlug(slug)) {
         return res.status(400).json({ message: "Já existe um produto cadastrado com esse nome!" });
     }
 
-    res.status(201).json(await service.create({ name, slug, productSituationId, productCategoryId }));
+    res.status(201).json(await service.create({ name, slug, description, price, productSituationId, productCategoryId }));
 })
 
 router.put("/:id", async (req: Request, res: Response) => {
-    const { name, productSituationId, productCategoryId } = req.body ?? {};
-    if (!name || !productSituationId || !productCategoryId) {
-        return res.status(400).json({ message: "name, productSituationId e productCategoryId são obrigatórios" });
-    }
+    const { name, description, price, productSituationId, productCategoryId } = req.body ?? {};
+
+    await schema.validate({ name, description, price, productSituationId, productCategoryId }, { abortEarly: false });
 
     const slug = slugify(name, { lower: true });
 
@@ -62,7 +81,7 @@ router.put("/:id", async (req: Request, res: Response) => {
         return res.status(400).json({ message: "Já existe um produto cadastrado com esse nome!" });
     }
 
-    const product = await service.update(Number(req.params.id), { name, slug, productSituationId, productCategoryId });
+    const product = await service.update(Number(req.params.id), { name, slug, description, price, productSituationId, productCategoryId });
     if (!product) return res.status(404).json({ message: "Produto não encontrado" });
     res.json(product);
 })

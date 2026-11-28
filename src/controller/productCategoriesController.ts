@@ -1,9 +1,17 @@
 import express, { Request, Response, NextFunction } from "express";
+import * as yup from "yup";
 import * as service from "../services/productCategories";
 
 //rotas de /product-categories
 
 const router = express.Router()
+
+//schema do Yup: regras de formato do body (usado no POST e no PUT)
+const schema = yup.object().shape({
+    name: yup.string()
+        .required("O campo nome é obrigatório!")
+        .min(3, "O campo nome deve ter no mínimo 3 caracteres!"),
+});
 
 //vale para toda rota com :id → se não for número, nem chega no banco
 router.param("id", (req: Request, res: Response, next: NextFunction, id: string) => {
@@ -33,13 +41,28 @@ router.get("/:id", async (req: Request, res: Response) => {
 
 router.post("/", async (req: Request, res: Response) => {
     const { name } = req.body ?? {};
-    if (!name) return res.status(400).json({ message: "name é obrigatório" });
+
+    //1ª camada: formato (falhou → ValidationError → errorHandler → 400)
+    await schema.validate({ name }, { abortEarly: false });
+
+    //2ª camada: duplicidade no banco
+    if (await service.findByName(name)) {
+        return res.status(400).json({ message: "Já existe uma categoria cadastrada com esse nome!" });
+    }
+
     res.status(201).json(await service.create({ name }));
 })
 
 router.put("/:id", async (req: Request, res: Response) => {
     const { name } = req.body ?? {};
-    if (!name) return res.status(400).json({ message: "name é obrigatório" });
+
+    await schema.validate({ name }, { abortEarly: false });
+
+    //existe OUTRO registro com esse nome? (Not(id) ignora o próprio)
+    if (await service.findByName(name, Number(req.params.id))) {
+        return res.status(400).json({ message: "Já existe uma categoria cadastrada com esse nome!" });
+    }
+
     const item = await service.update(Number(req.params.id), { name });
     if (!item) return res.status(404).json({ message: "Categoria não encontrada" });
     res.json(item);

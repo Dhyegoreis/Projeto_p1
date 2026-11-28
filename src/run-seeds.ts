@@ -1,4 +1,3 @@
-import bcrypt from "bcryptjs";
 import slugify from "slugify";
 import AppDataSource from "./data-source";
 import { Situation } from "./entities/Situation";
@@ -46,8 +45,8 @@ const runSeeds = async () => {
     const ativo = await situationRepo.findOneByOrFail({ nameSituation: "Ativo" });
     const inativo = await situationRepo.findOneByOrFail({ nameSituation: "Inativo" });
 
-    //senha dos seeds também vai em hash (todos com "123456")
-    const password = await bcrypt.hash("123456", 10);
+    //senha em texto (todos com "123456"): o hook @BeforeInsert da entidade gera o hash
+    const password = "123456";
 
     const users = [
         { name: "Ana Souza", email: "ana@email.com", password, situationId: ativo.id },
@@ -56,7 +55,8 @@ const runSeeds = async () => {
     ];
     for (const user of users) {
         if (!(await userRepo.findOneBy({ email: user.email }))) {
-            await userRepo.save(user);
+            //create transforma o objeto em instância de User → o hook roda
+            await userRepo.save(userRepo.create(user));
         }
     }
 
@@ -67,9 +67,9 @@ const runSeeds = async () => {
     const indisponivel = await productSituationRepo.findOneByOrFail({ name: "Indisponível" });
 
     const products = [
-        { name: "Mouse", productCategoryId: eletronicos.id, productSituationId: disponivel.id },
-        { name: "Teclado", productCategoryId: eletronicos.id, productSituationId: indisponivel.id },
-        { name: "Dom Casmurro", productCategoryId: livros.id, productSituationId: disponivel.id },
+        { name: "Mouse", description: "Mouse óptico USB com 3 botões", price: 49.9, productCategoryId: eletronicos.id, productSituationId: disponivel.id },
+        { name: "Teclado", description: "Teclado ABNT2 com fio", price: 89.9, productCategoryId: eletronicos.id, productSituationId: indisponivel.id },
+        { name: "Dom Casmurro", description: "Romance de Machado de Assis", price: 34.5, productCategoryId: livros.id, productSituationId: disponivel.id },
     ];
     for (const product of products) {
         if (!(await productRepo.findOneBy({ name: product.name }))) {

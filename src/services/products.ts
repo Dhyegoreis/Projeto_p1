@@ -7,7 +7,7 @@ import { Product } from "../entities/Product";
 
 const repo = AppDataSource.getRepository(Product);
 
-type ProductData = { name: string; slug: string; productSituationId: number; productCategoryId: number };
+type ProductData = { name: string; slug: string; description: string; price: number; productSituationId: number; productCategoryId: number };
 
 //listar com paginação: os passos ficam no PaginationService (iguais para todas as tabelas)
 export async function list(page: number, limit: number) {

@@ -24,20 +24,28 @@ import users from "./controller/usersController";
 import productCategories from "./controller/productCategoriesController";
 import productSituations from "./controller/productSituationsController";
 import products from "./controller/productsController";
+import recoverPassword from "./controller/recoverPasswordController";
 
 //middleware de erro
 import { errorHandler } from "./middlewares/errorHandler";
 
+//middleware de autenticação (JWT)
+import { verifyToken } from "./middlewares/AuthMiddleware";
+
 //conexão com o banco (TypeORM)
 import AppDataSource from "./data-source";
 
+//rotas abertas (sem token): login, teste de conexão e recuperação de senha
 app.use('/', login)
 app.use('/test-connection', testConnection)
-app.use('/situations', situations)
-app.use('/users', users)
-app.use('/product-categories', productCategories)
-app.use('/product-situations', productSituations)
-app.use('/products', products)
+app.use('/', recoverPassword)
+
+//rotas restritas: verifyToken roda antes de TODAS as rotas do router
+app.use('/situations', verifyToken, situations)
+app.use('/users', verifyToken, users)
+app.use('/product-categories', verifyToken, productCategories)
+app.use('/product-situations', verifyToken, productSituations)
+app.use('/products', verifyToken, products)
 
 //sempre DEPOIS das rotas
 app.use(errorHandler)

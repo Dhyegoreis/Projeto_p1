@@ -18,6 +18,14 @@ export class Product {
     @Column({ type: "varchar", length: 255, unique: true })
     slug!: string;
 
+    @Column({ type: "longtext" })
+    description!: string;
+
+    //DECIMAL(10,2): 10 dígitos no total, 2 depois da vírgula
+    //o driver do MySQL devolve DECIMAL como texto ("49.90") para não perder precisão
+    @Column({ type: "decimal", precision: 10, scale: 2 })
+    price!: number;
+
     @Column({ type: "int" })
     productSituationId!: number;
 
